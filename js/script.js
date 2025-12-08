@@ -43,7 +43,7 @@ window.addEventListener('scroll', () => {
 window.addEventListener('scroll', () => {
     const sections = document.querySelectorAll('section[id]');
     const navLinks = document.querySelectorAll('.nav-link');
-    
+
     let current = '';
     sections.forEach(section => {
         const sectionTop = section.offsetTop;
@@ -86,15 +86,15 @@ document.addEventListener('DOMContentLoaded', () => {
 // Contact form handling
 const contactForm = document.getElementById('contactForm');
 if (contactForm) {
-    contactForm.addEventListener('submit', function(e) {
+    contactForm.addEventListener('submit', function (e) {
         e.preventDefault();
-        
+
         // Get form data
         const name = document.getElementById('name').value;
         const email = document.getElementById('email').value;
         const subject = document.getElementById('subject').value;
         const message = document.getElementById('message').value;
-        
+
         // Build mailto link
         const mailto = `mailto:harisratnopambudi@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent('Name: ' + name + '\nEmail: ' + email + '\n\n' + message)}`;
         window.location.href = mailto;
@@ -114,7 +114,7 @@ function showNotification(message, type = 'info') {
     if (existingNotification) {
         existingNotification.remove();
     }
-    
+
     // Create notification element
     const notification = document.createElement('div');
     notification.className = `notification notification-${type}`;
@@ -124,7 +124,7 @@ function showNotification(message, type = 'info') {
             <button class="notification-close">&times;</button>
         </div>
     `;
-    
+
     // Add styles
     notification.style.cssText = `
         position: fixed;
@@ -140,22 +140,22 @@ function showNotification(message, type = 'info') {
         transition: transform 0.3s ease;
         max-width: 400px;
     `;
-    
+
     // Add to page
     document.body.appendChild(notification);
-    
+
     // Animate in
     setTimeout(() => {
         notification.style.transform = 'translateX(0)';
     }, 100);
-    
+
     // Close button functionality
     const closeBtn = notification.querySelector('.notification-close');
     closeBtn.addEventListener('click', () => {
         notification.style.transform = 'translateX(100%)';
         setTimeout(() => notification.remove(), 300);
     });
-    
+
     // Auto remove after 5 seconds
     setTimeout(() => {
         if (notification.parentNode) {
@@ -169,7 +169,7 @@ function showNotification(message, type = 'info') {
 function typeWriter(element, text, speed = 100) {
     let i = 0;
     element.innerHTML = '';
-    
+
     function type() {
         if (i < text.length) {
             element.innerHTML += text.charAt(i);
@@ -177,7 +177,7 @@ function typeWriter(element, text, speed = 100) {
             setTimeout(type, speed);
         }
     }
-    
+
     type();
 }
 
@@ -204,22 +204,22 @@ window.addEventListener('scroll', () => {
 
 // Project card hover effects
 document.querySelectorAll('.project-card').forEach(card => {
-    card.addEventListener('mouseenter', function() {
+    card.addEventListener('mouseenter', function () {
         this.style.transform = 'translateY(-10px) scale(1.02)';
     });
-    
-    card.addEventListener('mouseleave', function() {
+
+    card.addEventListener('mouseleave', function () {
         this.style.transform = 'translateY(0) scale(1)';
     });
 });
 
 // Skill item hover effects
 document.querySelectorAll('.skill-item').forEach(item => {
-    item.addEventListener('mouseenter', function() {
+    item.addEventListener('mouseenter', function () {
         this.style.transform = 'scale(1.1) rotate(5deg)';
     });
-    
-    item.addEventListener('mouseleave', function() {
+
+    item.addEventListener('mouseleave', function () {
         this.style.transform = 'scale(1) rotate(0deg)';
     });
 });
@@ -299,7 +299,7 @@ style.textContent = `
 document.head.appendChild(style);
 
 // Autoplay background music
-window.addEventListener('DOMContentLoaded', function() {
+window.addEventListener('DOMContentLoaded', function () {
     const bgMusic = document.getElementById('bg-music');
     if (bgMusic) {
         // Try to play immediately
@@ -317,4 +317,111 @@ window.addEventListener('DOMContentLoaded', function() {
             });
         }
     }
+});
+
+// Certificate Modal Logic
+// Certificate Modal Logic and PDF Rendering
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('pdfModal');
+    const closeModal = document.querySelector('.close-modal');
+    const pdfRenderer = document.getElementById('pdfRenderer');
+    const viewButtons = document.querySelectorAll('.view-cert-btn');
+    const thumbnails = document.querySelectorAll('.certificate-thumbnail');
+
+    // Function to render PDF page to canvas
+    const renderPage = async (pdfDoc, pageNum, container, scale = 1.5) => {
+        try {
+            const page = await pdfDoc.getPage(pageNum);
+            const viewport = page.getViewport({ scale: scale });
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+
+            canvas.height = viewport.height;
+            canvas.width = viewport.width;
+
+            // Clear container if it's the modal (we might render multiple pages)
+            // But for thumbnails we want just one
+
+            const renderContext = {
+                canvasContext: context,
+                viewport: viewport
+            };
+
+            await page.render(renderContext).promise;
+            return canvas;
+        } catch (error) {
+            console.error('Error rendering page:', error);
+            return null;
+        }
+    };
+
+    // Open Modal
+    viewButtons.forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            const key = btn.getAttribute('data-key');
+            if (key && typeof certificateData !== 'undefined' && certificateData[key]) {
+                const pdfData = certificateData[key];
+
+                pdfRenderer.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> Loading...</div>';
+                modal.style.display = 'flex';
+                modal.offsetHeight; // trigger reflow
+                modal.classList.add('show');
+                document.body.style.overflow = 'hidden';
+
+                if (typeof pdfjsLib !== 'undefined') {
+                    try {
+                        const loadingTask = pdfjsLib.getDocument(pdfData);
+                        const pdf = await loadingTask.promise;
+
+                        pdfRenderer.innerHTML = ''; // Clear loading
+
+                        // Render all pages for the modal
+                        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                            const canvas = await renderPage(pdf, pageNum, pdfRenderer, 1.2);
+                            if (canvas) {
+                                canvas.style.marginBottom = '20px'; // Space between pages
+                                pdfRenderer.appendChild(canvas);
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error loading PDF for modal:', error);
+                        pdfRenderer.innerHTML = '<div class="error-msg">Error loading PDF. Please try again.</div>';
+                    }
+                }
+            } else {
+                console.error('Certificate data invalid or missing for key:', key);
+                // Fallback or alert if data is missing
+                pdfRenderer.innerHTML = '<div class="error-msg">Certificate data not available.</div>';
+            }
+        });
+    });
+
+    // Close Modal Function
+    const closeCertificateModal = () => {
+        modal.classList.remove('show');
+        setTimeout(() => {
+            modal.style.display = 'none';
+            pdfRenderer.innerHTML = ''; // Clear content
+            document.body.style.overflow = '';
+        }, 300);
+    };
+
+    // Close on button click
+    if (closeModal) {
+        closeModal.addEventListener('click', closeCertificateModal);
+    }
+
+    // Close on click outside
+    window.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            closeCertificateModal();
+        }
+    });
+
+    // Close on Escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('show')) {
+            closeCertificateModal();
+        }
+    });
 }); 
